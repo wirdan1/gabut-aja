@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GitHub Zip Uploader</title>
+  <!-- Fonts Modern -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root {
+      --surface-1: #1a1a1a;
+      --surface-2: #252525;
+      --surface-3: #303030;
+      --text-1: #ffffff;
+      --text-2: #b0b0b0;
+      --text-3: #7a7a7a;
+      --accent: #4a90e2;
+      --accent-hover: #5aa0f2;
+      --border: #3a3a3a;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+      --transition: all 0.25s ease;
+      --radius: 12px;
+      --spacing: 24px;
+      --header-height: 70px;
+    }
+
+    [data-theme="light"] {
+      --surface-1: #ffffff;
+      --surface-2: #f8f9fa;
+      --surface-3: #e9ecef;
+      --text-1: #212529;
+      --text-2: #495057;
+      --text-3: #868e96;
+      --accent: #2c7be5;
+      --accent-hover: #3d8bed;
+      --border: #dee2e6;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Manrope', system-ui, sans-serif;
+      background: var(--surface-1);
+      color: var(--text-1);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      position: relative;
+      transition: background-color 0.3s ease;
+      line-height: 1.6;
+    }
+
+    /* Header Sticky */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--surface-1);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      height: var(--header-height);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 1.2rem;
+    }
+
+    .logo-icon {
+      color: var(--accent);
+      font-size: 1.5rem;
+    }
+
+    .theme-toggle {
+      background: transparent;
+      border: none;
+      color: var(--text-2);
+      font-size: 1.25rem;
+      cursor: pointer;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      transition: var(--transition);
+    }
+
+    .theme-toggle:hover {
+      color: var(--text-1);
+      background: var(--surface-3);
+    }
+
+    /* Main Content */
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 30px 20px;
+      width: 100%;
+    }
+
+    /* Connected Particle Background */
+    #particle-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .app-container {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 600px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing);
+    }
+
+    .brand {
+      text-align: center;
+      padding: 16px 0;
+    }
+
+    .brand h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 12px 0;
+      background: linear-gradient(135deg, var(--accent) 0%, #8e44ad 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .brand p {
+      font-size: 1rem;
+      color: var(--text-2);
+      margin-top: 8px;
+      font-weight: 400;
+      line-height: 1.6;
+    }
+
+    .card {
+      background: var(--surface-2);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      transition: var(--transition);
+      overflow: hidden;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    [data-theme="light"] .card:hover {
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    }
+
+    .form-group {
+      margin-bottom: 22px;
+      position: relative;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text-1);
+      letter-spacing: 0.01em;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 15px 16px;
+      border: 1px solid var(--border);
+      background: var(--surface-1);
+      color: var(--text-1);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 1rem;
+      transition: var(--transition);
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: var(--surface-2);
+      box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.2);
+    }
+
+    .file-input-container {
+      position: relative;
+      cursor: pointer;
+      margin-top: 5px;
+    }
+
+    .file-input-container input[type="file"] {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .file-input-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 18px 16px;
+      background: var(--surface-1);
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      text-align: center;
+      font-weight: 500;
+      color: var(--text-2);
+      transition: var(--transition);
+    }
+
+    .file-input-label:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--surface-2);
+    }
+
+    .button-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    button {
+      flex: 1;
+      padding: 16px 20px;
+      border: none;
+      border-radius: 8px;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+      box-shadow: 0 4px 10px rgba(74, 144, 226, 0.3);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 15px rgba(74, 144, 226, 0.4);
+    }
+
+    .btn-secondary {
+      background: var(--surface-3);
+      color: var(--text-2);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-2);
+      color: var(--text-1);
+    }
+
+    .progress-section {
+      display: none;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .progress-title {
+      font-weight: 600;
+      font-size: 1.1rem;
+    }
+
+    .progress-stats {
+      font-size: 0.9rem;
+      color: var(--text-2);
+    }
+
+    .progress-bar-outer {
+      height: 8px;
+      background: var(--surface-3);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .progress-bar-inner {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent) 0%, #8e44ad 100%);
+      width: 0%;
+      transition: width 0.5s ease;
+      border-radius: 999px;
+    }
+
+    .file-list {
+      max-height: 180px;
+      overflow-y: auto;
+      background: var(--surface-1);
+      border-radius: 8px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      margin-top: 16px;
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      padding: 10px 0;
+      font-size: 0.9rem;
+      border-bottom: 1px solid var(--surface-3);
+    }
+
+    .file-item:last-child {
+      border-bottom: none;
+    }
+
+    .file-name {
+      flex: 1;
+      color: var(--text-2);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding-right: 10px;
+    }
+
+    .file-status {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .status-pending { background: rgba(255, 204, 0, 0.15); color: #ffcc00; }
+    .status-uploading { background: rgba(74, 144, 226, 0.15); color: var(--accent); }
+    .status-completed { background: rgba(38, 198, 218, 0.15); color: #26c6da; }
+    .status-error { background: rgba(240, 98, 146, 0.15); color: #f06292; }
+
+    .console {
+      background: var(--surface-2);
+      border-radius: var(--radius);
+      padding: 20px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.875rem;
+      color: var(--text-2);
+      height: 160px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      white-space: pre-wrap;
+      text-align: left;
+    }
+
+    .console-line {
+      margin-bottom: 5px;
+      line-height: 1.5;
+    }
+
+    .console-info { color: var(--accent); }
+    .console-success { color: #26c6da; }
+    .console-error { color: #f06292; }
+    .console-warning { color: #ffcc00; }
+
+    .success-box {
+      display: none;
+      background: rgba(38, 198, 218, 0.1);
+      border: 1px solid rgba(38, 198, 218, 0.3);
+      color: #26c6da;
+      padding: 20px;
+      border-radius: var(--radius);
+      text-align: center;
+    }
+
+    .success-box a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      border-bottom: 1px solid var(--accent);
+      transition: var(--transition);
+    }
+
+    .success-box a:hover {
+      opacity: 0.8;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      padding: 20px;
+    }
+
+    .modal {
+      background: var(--surface-2);
+      padding: 32px;
+      border-radius: var(--radius);
+      max-width: 420px;
+      width: 100%;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      animation: modalFadeIn 0.3s ease;
+    }
+
+    @keyframes modalFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .modal h2 {
+      font-size: 1.4rem;
+      margin-bottom: 16px;
+      color: var(--text-1);
+    }
+
+    .modal p {
+      color: var(--text-2);
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+
+    .modal-buttons {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+    }
+
+    .modal-btn {
+      padding: 10px 24px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: var(--transition);
+    }
+
+    .btn-danger {
+      background: rgba(240, 98, 146, 0.15);
+      color: #f06292;
+      border: 1px solid rgba(240, 98, 146, 0.3);
+    }
+
+    .btn-danger:hover {
+      background: rgba(240, 98, 146, 0.25);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text-2);
+      border: 1px solid var(--border);
+    }
+
+    .btn-outline:hover {
+      background: var(--surface-3);
+      color: var(--text-1);
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      padding: 20px;
+      color: var(--text-3);
+      font-size: 0.9rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .header {
+        padding: 0 16px;
+      }
+      
+      .main-content {
+        padding: 20px 16px;
+      }
+      
+      .app-container {
+        gap: 20px;
+      }
+
+      .card {
+        padding: 22px 20px;
+      }
+
+      .button-group {
+        flex-direction: column;
+      }
+
+      button {
+        padding: 15px;
+      }
+
+      .brand h1 {
+        font-size: 1.7rem;
+      }
+      
+      .brand p {
+        font-size: 0.95rem;
+      }
+      
+      .modal {
+        padding: 24px;
+      }
+      
+      .modal-buttons {
+        flex-direction: column-reverse;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .brand h1 {
+        font-size: 1.5rem;
+      }
+      
+      .card {
+        padding: 20px 16px;
+      }
+      
+      input, select {
+        padding: 14px;
+      }
+      
+      .file-input-label {
+        padding: 16px;
+      }
+    }
+
+    /* Animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .card {
+      animation: fadeIn 0.5s ease;
+    }
+    
+    .card:nth-child(1) { animation-delay: 0.1s; }
+    .card:nth-child(2) { animation-delay: 0.2s; }
+    .card:nth-child(3) { animation-delay: 0.3s; }
+  </style>
+</head>
+<body>
+  <canvas id="particle-canvas"></canvas>
+
+  <header class="header">
+    <div class="logo">
+      <i class="fas fa-cloud-upload-alt logo-icon"></i>
+      <span>GitHub Zip Uploader</span>
+    </div>
+    <button class="theme-toggle" id="themeToggle">
+      <i class="fas fa-moon"></i>
+    </button>
+  </header>
+
+  <main class="main-content">
+    <div class="app-container">
+      <div class="brand">
+        <h1>GitHub Zip Uploader</h1>
+        <p>Unggah file arsip ZIP ke repositori GitHub secara otomatis dan terstruktur dengan antarmuka yang modern dan mudah digunakan.</p>
+      </div>
+
+      <div class="card">
+        <form id="uploadForm">
+          <div class="form-group">
+            <label for="username"><i class="fas fa-user"></i> Username GitHub</label>
+            <input type="text" id="username" required placeholder="contoh: john-doe">
+          </div>
+
+          <div class="form-group">
+            <label for="repo"><i class="fas fa-folder"></i> Nama Repositori</label>
+            <input type="text" id="repo" required placeholder="nama-repo-baru">
+          </div>
+
+          <div class="form-group">
+            <label for="token"><i class="fas fa-key"></i> Personal Access Token</label>
+            <input type="password" id="token" required placeholder="token-akses-pribadi">
+          </div>
+
+          <div class="form-group">
+            <label for="visibility"><i class="fas fa-eye"></i> Visibilitas Repositori</label>
+            <select id="visibility">
+              <option value="public">Publik</option>
+              <option value="private">Pribadi</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="zipFile"><i class="fas fa-file-archive"></i> File ZIP</label>
+            <div class="file-input-container">
+              <div class="file-input-label" id="fileLabel">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <span>Pilih file arsip ZIP</span>
+              </div>
+              <input type="file" id="zipFile" accept=".zip" required>
+            </div>
+          </div>
+
+          <div class="button-group">
+            <button type="submit" class="btn-primary" id="uploadBtn">
+              <i class="fas fa-upload"></i> Mulai Upload
+            </button>
+            <button type="button" class="btn-secondary" id="cancelBtn" disabled>
+              <i class="fas fa-times"></i> Batalkan
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card progress-section" id="progressSection">
+        <div class="progress-header">
+          <div class="progress-title">Progres Upload</div>
+          <div class="progress-stats" id="progressStats">0% (0/0 file)</div>
+        </div>
+        <div class="progress-bar-outer">
+          <div class="progress-bar-inner" id="progressBar"></div>
+        </div>
+        <div class="file-list" id="fileList">
+          <!-- File items will be inserted here -->
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="console" id="console">Sistem siap. Silakan isi formulir dan mulai upload.</div>
+      </div>
+
+      <div class="card success-box" id="successBox">
+        <i class="fas fa-check-circle" style="font-size: 2.5rem; margin-bottom: 15px;"></i>
+        <h3>Upload Selesai!</h3>
+        <p>Repositori berhasil dibuat dan file telah diunggah.</p>
+        <br>
+        <a id="repoLink" href="#" target="_blank">Buka Repositori</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>GitHub Zip Uploader by Hookrest&copy; 2025<i class="" style="color: #f06292;"></i></p>
+  </footer>
+
+  <!-- Cancel Modal -->
+  <div class="modal-backdrop" id="cancelModal">
+    <div class="modal">
+      <h2>Konfirmasi Pembatalan</h2>
+      <p>Proses upload sedang berjalan. Jika Anda membatalkan, file yang belum terupload tidak akan diproses. Lanjutkan pembatalan?</p>
+      <div class="modal-buttons">
+        <button class="modal-btn btn-outline" id="closeModal">Tidak, Lanjutkan Upload</button>
+        <button class="modal-btn btn-danger" id="confirmCancel">Ya, Batalkan</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script>
+    // ========== PARTICLE BACKGROUND WITH CONNECTIONS ==========
+    const canvas = document.getElementById('particle-canvas');
+    const ctx = canvas.getContext('2d');
+    let particlesArray = [];
+    let animationFrameId;
+
+    function setupCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    class Particle {
+      constructor() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.size = Math.random() * 2 + 1;
+        this.speedX = Math.random() * 0.5 - 0.25;
+        this.speedY = Math.random() * 0.5 - 0.25;
+        this.color = 'rgba(100, 120, 140, 0.6)';
+      }
+
+      update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+
+        if (this.x > canvas.width) this.x = 0;
+        if (this.x < 0) this.x = canvas.width;
+        if (this.y > canvas.height) this.y = 0;
+        if (this.y < 0) this.y = canvas.height;
+      }
+
+      draw() {
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function initParticles() {
+      particlesArray = [];
+      const particleCount = Math.min(60, Math.floor(window.innerWidth / 15));
+      for (let i = 0; i < particleCount; i++) {
+        particlesArray.push(new Particle());
+      }
+    }
+
+    function drawParticles() {
+      for (let i = 0; i < particlesArray.length; i++) {
+        particlesArray[i].update();
+        particlesArray[i].draw();
+
+        // Draw connecting lines
+        for (let j = i; j < particlesArray.length; j++) {
+          const dx = particlesArray[i].x - particlesArray[j].x;
+          const dy = particlesArray[i].y - particlesArray[j].y;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+          if (distance < 120) {
+            ctx.beginPath();
+            ctx.strokeStyle = `rgba(100, 120, 140, ${0.15 * (1 - distance / 120)})`;
+            ctx.lineWidth = 0.5;
+            ctx.moveTo(particlesArray[i].x, particlesArray[i].y);
+            ctx.lineTo(particlesArray[j].x, particlesArray[j].y);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawParticles();
+      animationFrameId = requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', () => {
+      setupCanvas();
+      initParticles();
+    });
+
+    setupCanvas();
+    initParticles();
+    animate();
+
+    // ========== THEME TOGGLE ==========
+    const themeToggle = document.getElementById('themeToggle');
+    const htmlEl = document.documentElement;
+
+    // Check for saved theme preference or respect OS preference
+    if (localStorage.getItem('theme') === 'light' || 
+        (window.matchMedia('(prefers-color-scheme: light)').matches && !localStorage.getItem('theme'))) {
+      htmlEl.setAttribute('data-theme', 'light');
+      themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+    }
+
+    themeToggle.addEventListener('click', () => {
+      const current = htmlEl.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      htmlEl.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+      themeToggle.innerHTML = next === 'dark' 
+        ? '<i class="fas fa-moon"></i>' 
+        : '<i class="fas fa-sun"></i>';
+    });
+
+    // ========== UPLOAD LOGIC ==========
+    let isUploading = false;
+    let uploadCancelled = false;
+
+    const elements = {
+      form: document.getElementById('uploadForm'),
+      console: document.getElementById('console'),
+      progressSection: document.getElementById('progressSection'),
+      progressBar: document.getElementById('progressBar'),
+      progressStats: document.getElementById('progressStats'),
+      fileList: document.getElementById('fileList'),
+      uploadBtn: document.getElementById('uploadBtn'),
+      cancelBtn: document.getElementById('cancelBtn'),
+      fileLabel: document.getElementById('fileLabel'),
+      zipFile: document.getElementById('zipFile'),
+      cancelModal: document.getElementById('cancelModal'),
+      confirmCancel: document.getElementById('confirmCancel'),
+      closeModal: document.getElementById('closeModal'),
+      successBox: document.getElementById('successBox'),
+      repoLink: document.getElementById('repoLink')
+    };
+
+    elements.zipFile.addEventListener('change', function() {
+      if (this.files[0]) {
+        elements.fileLabel.innerHTML = `<i class="fas fa-file-archive"></i><span>${this.files[0].name}</span>`;
+      } else {
+        elements.fileLabel.innerHTML = '<i class="fas fa-cloud-upload-alt"></i><span>Pilih file arsip ZIP</span>';
+      }
+    });
+
+    function log(message, type = 'info') {
+      const line = document.createElement('div');
+      line.className = `console-line console-${type}`;
+      line.textContent = message;
+      elements.console.appendChild(line);
+      elements.console.scrollTop = elements.console.scrollHeight;
+    }
+
+    function uint8ArrayToBase64(uint8Array) {
+      let binary = '';
+      const bytes = new Uint8Array(uint8Array);
+      const len = bytes.byteLength;
+      for (let i = 0; i < len; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return window.btoa(binary);
+    }
+
+    async function createRepository(token, name, isPrivate) {
+      const response = await fetch('https://api.github.com/user/repos', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          name: name,
+          private: isPrivate,
+          auto_init: false
+        })
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Gagal membuat repositori');
+      return data;
+    }
+
+    function updateFileStatus(filename, status) {
+      const item = document.getElementById(`file-${CSS.escape(filename)}`);
+      if (!item) return;
+
+      const statusEl = item.querySelector('.file-status');
+      statusEl.className = 'file-status status-' + status;
+
+      switch(status) {
+        case 'pending': statusEl.textContent = 'Menunggu'; break;
+        case 'uploading': statusEl.textContent = 'Mengupload'; break;
+        case 'completed': statusEl.textContent = 'Selesai'; break;
+        case 'error': statusEl.textContent = 'Gagal'; break;
+      }
+    }
+
+    function updateProgress(current, total) {
+      const percent = Math.round((current / total) * 100);
+      elements.progressBar.style.width = `${percent}%`;
+      elements.progressStats.textContent = `${percent}% (${current}/${total} file)`;
+    }
+
+    async function uploadFiles(username, repoName, token, zipFile) {
+      const zip = new JSZip();
+      await zip.loadAsync(zipFile);
+
+      const files = [];
+      zip.forEach((relativePath, file) => {
+        if (!file.dir) files.push({ path: relativePath, file });
+      });
+
+      elements.fileList.innerHTML = '';
+      files.forEach(file => {
+        const div = document.createElement('div');
+        div.className = 'file-item';
+        div.id = `file-${CSS.escape(file.path)}`;
+        div.innerHTML = `
+          <div class="file-name">${file.path}</div>
+          <div class="file-status status-pending">Menunggu</div>
+        `;
+        elements.fileList.appendChild(div);
+      });
+
+      elements.progressSection.style.display = 'block';
+      updateProgress(0, files.length);
+
+      for (let i = 0; i < files.length; i++) {
+        if (uploadCancelled) {
+          log('Upload dibatalkan oleh pengguna.', 'warning');
+          break;
+        }
+
+        const { path, file } = files[i];
+        updateFileStatus(path, 'uploading');
+
+        try {
+          const content = await file.async('uint8array');
+          const base64 = uint8ArrayToBase64(content);
+
+          log(`Mengupload: ${path}`, 'info');
+
+          const response = await fetch(
+            `https://api.github.com/repos/${username}/${repoName}/contents/${encodeURIComponent(path)}`,
+            {
+              method: 'PUT',
+              headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                message: `Upload file: ${path}`,
+                content: base64
+              })
+            }
+          );
+
+          if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.message || `Gagal mengupload ${path}`);
+          }
+
+          log(`Selesai: ${path}`, 'success');
+          updateFileStatus(path, 'completed');
+        } catch (error) {
+          log(`Error: ${error.message}`, 'error');
+          updateFileStatus(path, 'error');
+          throw error;
+        }
+
+        updateProgress(i + 1, files.length);
+      }
+    }
+
+    elements.form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (isUploading) return;
+
+      const username = elements.form.username.value.trim();
+      const repoName = elements.form.repo.value.trim();
+      const token = elements.form.token.value.trim();
+      const visibility = elements.form.visibility.value;
+      const zipFile = elements.zipFile.files[0];
+
+      if (!username || !repoName || !token || !zipFile) {
+        log('Harap lengkapi semua field.', 'error');
+        return;
+      }
+
+      isUploading = true;
+      uploadCancelled = false;
+      elements.console.innerHTML = '';
+      log('Memulai proses upload...', 'info');
+      elements.successBox.style.display = 'none';
+      elements.uploadBtn.disabled = true;
+      elements.cancelBtn.disabled = false;
+
+      try {
+        log(`Membuat repositori: ${repoName}`, 'info');
+        const repoData = await createRepository(token, repoName, visibility === 'private');
+        await uploadFiles(username, repoName, token, zipFile);
+
+        if (!uploadCancelled) {
+          log('Upload selesai. Semua file berhasil diunggah.', 'success');
+          elements.successBox.style.display = 'block';
+          elements.repoLink.href = repoData.html_url;
+        }
+      } catch (error) {
+        if (!uploadCancelled) {
+          log(`Error: ${error.message}`, 'error');
+        }
+      } finally {
+        isUploading = false;
+        elements.uploadBtn.disabled = false;
+        elements.cancelBtn.disabled = true;
+      }
+    });
+
+    elements.cancelBtn.addEventListener('click', () => {
+      if (isUploading) {
+        elements.cancelModal.style.display = 'flex';
+      }
+    });
+
+    elements.confirmCancel.addEventListener('click', () => {
+      uploadCancelled = true;
+      elements.cancelModal.style.display = 'none';
+      log('Upload dibatalkan.', 'warning');
+    });
+
+    elements.closeModal.addEventListener('click', () => {
+      elements.cancelModal.style.display = 'none';
+    });
+
+    elements.cancelModal.addEventListener('click', (e) => {
+      if (e.target === elements.cancelModal) {
+        elements.cancelModal.style.display = 'none';
+      }
+    });
+  </script>
+</body>
+</html>
